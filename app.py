@@ -23,6 +23,42 @@ st.set_page_config(
 LOGO = """<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 80'><rect width='80' height='80' rx='20' fill='#547442'/><ellipse cx='40' cy='43' rx='17' ry='25' transform='rotate(35 40 43)' fill='#E8C98C'/><path d='M25 63 Q49 47 55 22' stroke='#493124' stroke-width='4' fill='none'/><path d='M40 20 Q40 4 65 10 Q62 26 40 20' fill='#DCE8C9'/></svg>"""
 logo_uri = "data:image/svg+xml;base64," + base64.b64encode(LOGO.encode()).decode()
 
+# Halaman pembuka: tampil sekali per sesi, sebelum koneksi database.
+if not st.session_state.get("masuk_sikopi", False):
+    foto = Path(__file__).parent / "assets" / "kopi.jpg"
+    latar = "linear-gradient(120deg,#344b2c,#795548)"
+    if foto.is_file():
+        foto_uri = base64.b64encode(foto.read_bytes()).decode()
+        latar = f"linear-gradient(120deg,#20170e66,#344b2c55),url(data:image/jpeg;base64,{foto_uri}) center/cover no-repeat"
+    st.markdown(f"""
+    <style>
+    [data-testid="stSidebar"], [data-testid="stSidebarCollapsedControl"], [data-testid="stSidebarCollapseButton"] {{display:none!important;}}
+    .stApp {{background:{latar}; background-attachment:fixed;}}
+    [data-testid="stHeader"] {{background:transparent;}}
+    .block-container {{max-width:680px;padding-top:clamp(65px,16vh,180px);padding-bottom:40px;}}
+    .welcome-card {{background:rgba(255,252,244,.94);border:1px solid #ffffffaa;border-radius:24px;padding:clamp(24px,5vw,48px);text-align:center;box-shadow:0 20px 70px #20170e55;}}
+    .welcome-card img {{width:84px;height:84px;margin-bottom:18px;}}
+    .welcome-card h1 {{color:#344b2c!important;font-size:clamp(32px,5vw,48px);line-height:1.1;margin:12px 0;}}
+    .welcome-card p {{color:#493124;font-size:16px;}}
+    .welcome-card .period {{display:inline-block;background:#e6eddc;color:#344b2c;border-radius:24px;padding:8px 18px;font-weight:600;}}
+    .stButton button {{background:#547442!important;color:white!important;border:0!important;border-radius:12px;min-height:54px;font-weight:700;}}
+    .stButton button:hover {{background:#344b2c!important;}}
+    </style>
+    <div class="welcome-card">
+      <img src="{logo_uri}" alt="Logo SIKOPI SUMUT">
+      <p style="font-weight:700;letter-spacing:2px;color:#547442">SELAMAT DATANG DI</p>
+      <h1>SIKOPI SUMUT</h1>
+      <p style="font-size:21px;font-weight:700">Sistem Informasi Kopi Arabika Sumatera Utara</p>
+      <p>Jelajahi potensi perkebunan kopi di 33 kabupaten/kota Sumatera Utara.</p>
+      <span class="period">Periode Data 2020–2023</span>
+    </div>
+    """, unsafe_allow_html=True)
+    if st.button("Masuk ke Halaman Utama →", key="masuk_website", use_container_width=True, type="primary"):
+        st.session_state.masuk_sikopi = True
+        st.session_state.menu_v3 = "🏠 Beranda"
+        st.rerun()
+    st.stop()
+
 WARNA = ["#547442", "#946B45", "#C6A66B", "#493124"]
 
 st.markdown("""
@@ -261,6 +297,9 @@ with st.sidebar:
 
     st.caption("Periode 2020–2023")
     st.caption("Sumber: BPS Sumatera Utara")
+    if st.button("← Halaman Pembuka", key="kembali_welcome", use_container_width=True):
+        st.session_state.masuk_sikopi = False
+        st.rerun()
 
 
 # ==========================================
@@ -1011,6 +1050,6 @@ st.markdown("""
     Sumber Data: Badan Pusat Statistik<br>
     Periode 2020–2023<br>
     PostgreSQL | Python | Streamlit<br>
-    SIKOPI SUMUT · Versi 3.2
+    SIKOPI SUMUT · Versi 3.3
 </div>
 """, unsafe_allow_html=True)
