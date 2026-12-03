@@ -985,8 +985,8 @@ elif menu == "🗺️ Peta Persebaran":
         for status,warna in [("Nol / strip","#C6A66B"),("Tidak tersedia","#777777"),("Tersedia","#547442")]:
             d=peta[peta.Status==status]
             ukuran=(10+30*np.sqrt(d[k].fillna(0)/maksimum)).tolist() if status=="Tersedia" else 9
-            fig.add_trace(go.Scattermapbox(lat=d.lat,lon=d.lon,mode="markers",name=status,marker=dict(size=ukuran,color=warna,opacity=.85),text=d.kabupaten_kota,customdata=d[["Nilai","Status"]].values,hovertemplate="<b>%{text}</b><br>"+label+": %{customdata[0]}<br>%{customdata[1]}<extra></extra>"))
-        fig.update_layout(mapbox=dict(style={"Terang":"carto-positron","Jalan":"open-street-map","Gelap":"carto-darkmatter"}[gaya],center=dict(lat=2.3,lon=98.8),zoom=6),height=620,margin=dict(l=0,r=0,t=0,b=0),legend=dict(orientation="h",y=0,x=0,bgcolor="#FFFFFF"))
+            fig.add_trace(go.Scattermap(lat=d.lat,lon=d.lon,mode="markers",name=status,marker=dict(size=ukuran,color=warna,opacity=.85),text=d.kabupaten_kota,customdata=d[["Nilai","Status"]].values,hovertemplate="<b>%{text}</b><br>"+label+": %{customdata[0]}<br>%{customdata[1]}<extra></extra>"))
+        fig.update_layout(map=dict(style={"Terang":"carto-positron","Jalan":"open-street-map","Gelap":"carto-darkmatter"}[gaya],center=dict(lat=2.3,lon=98.8),zoom=6),height=620,margin=dict(l=0,r=0,t=0,b=0),legend=dict(orientation="h",y=0,x=0,bgcolor="#FFFFFF"))
         st.plotly_chart(fig,use_container_width=True)
     with kanan:
         st.subheader("5 wilayah tertinggi")
@@ -1011,6 +1011,6 @@ st.markdown("""
     Sumber Data: Badan Pusat Statistik<br>
     Periode 2020–2023<br>
     PostgreSQL | Python | Streamlit<br>
-    SIKOPI SUMUT · Versi 3.1
+    SIKOPI SUMUT · Versi 3.2
 </div>
 """, unsafe_allow_html=True)
