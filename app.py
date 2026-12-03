@@ -267,7 +267,7 @@ with st.sidebar:
 
     kelompok = {
         "RINGKASAN": ["🏠 Beranda", "📊 Dashboard", "🗺️ Peta Persebaran"],
-        "ANALISIS": ["📈 Tren Tahunan", "📉 Perbandingan Wilayah", "🌱 Produktivitas", "⚠️ Peringatan Penurunan", "📍 Detail Wilayah"],
+        "ANALISIS": ["📈 Tren Tahunan", "📉 Perbandingan Wilayah", "🌱 Produktivitas", "📍 Detail Wilayah"],
         "DATA": ["🗄️ Kualitas Data", "📥 Unduh Data"]
     }
     pilihan = [item for items in kelompok.values() for item in items]
@@ -646,118 +646,7 @@ elif menu == "🌱 Produktivitas":
 
 
 # ==========================================
-# 10. MENU PERINGATAN PENURUNAN
-# ==========================================
-
-elif menu == "⚠️ Peringatan Penurunan":
-
-    judul(
-        "⚠️ Peringatan Penurunan",
-        "Identifikasi penurunan indikator antar tahun."
-    )
-
-    pilihan = st.selectbox(
-        "Pilih Indikator",
-        list(indikator.keys())
-    )
-
-    tahun = st.selectbox(
-        "Tahun Evaluasi",
-        tahun_list[1:],
-        index=len(tahun_list)-2
-    )
-
-    batas = st.slider(
-        "Batas Penurunan (%)",
-        min_value=0,
-        max_value=50,
-        value=5
-    )
-
-    kolom = indikator[pilihan]
-
-    data = df.sort_values(
-        ["kabupaten_kota", "tahun"]
-    ).copy()
-
-    data["nilai_sebelumnya"] = (
-        data.groupby("kabupaten_kota")[kolom]
-        .shift(1)
-    )
-
-    data["tahun_sebelumnya"] = (
-        data.groupby("kabupaten_kota")["tahun"]
-        .shift(1)
-    )
-
-    data["perubahan"] = (
-        (
-            data[kolom] - data["nilai_sebelumnya"]
-        )
-        / data["nilai_sebelumnya"].where(
-            data["nilai_sebelumnya"] > 0
-        ) * 100
-    )
-
-    evaluasi = data[
-        (data["tahun"] == tahun)
-        & (data["tahun_sebelumnya"] == tahun-1)
-    ]
-
-    turun = evaluasi[
-        (evaluasi["perubahan"] < 0)
-        & (evaluasi["perubahan"] <= -batas)
-    ].sort_values("perubahan")
-
-    c1, c2 = st.columns(2)
-
-    c1.metric(
-        "Wilayah Mengalami Penurunan",
-        len(turun)
-    )
-
-    c2.metric(
-        "Wilayah Tidak Dapat Dievaluasi",
-        df["kabupaten_kota"].nunique()
-        - evaluasi["perubahan"].notna().sum()
-    )
-
-    if turun.empty:
-
-        st.info(
-            "Tidak ditemukan penurunan yang "
-            "memenuhi batas pada data yang dapat dievaluasi."
-        )
-
-    else:
-
-        st.warning(
-            f"Terdapat {len(turun)} wilayah "
-            "yang memenuhi kriteria penurunan."
-        )
-
-        st.dataframe(
-            turun[
-                [
-                    "kabupaten_kota",
-                    "tahun",
-                    "nilai_sebelumnya",
-                    kolom,
-                    "perubahan"
-                ]
-            ],
-            use_container_width=True,
-            hide_index=True
-        )
-
-    st.caption(
-        "Peringatan bersifat deskriptif, "
-        "bukan prediksi produksi."
-    )
-
-
-# ==========================================
-# 11. MENU DETAIL WILAYAH
+# 10. MENU DETAIL WILAYAH
 # ==========================================
 
 elif menu == "📍 Detail Wilayah":
@@ -832,7 +721,7 @@ elif menu == "📍 Detail Wilayah":
 
 
 # ==========================================
-# 12. MENU KUALITAS DATA
+# 11. MENU KUALITAS DATA
 # ==========================================
 
 elif menu == "🗄️ Kualitas Data":
@@ -920,7 +809,7 @@ elif menu == "🗄️ Kualitas Data":
 
 
 # ==========================================
-# 13. MENU UNDUH DATA
+# 12. MENU UNDUH DATA
 # ==========================================
 
 elif menu == "📥 Unduh Data":
@@ -1038,7 +927,7 @@ elif menu == "🗺️ Peta Persebaran":
     st.dataframe(peta[["kabupaten_kota",k,"Status"]],hide_index=True,use_container_width=True)
 
 # ==========================================
-# 14. FOOTER WEBSITE
+# 13. FOOTER WEBSITE
 # ==========================================
 
 st.divider()
@@ -1050,6 +939,6 @@ st.markdown("""
     Sumber Data: Badan Pusat Statistik<br>
     Periode 2020–2023<br>
     PostgreSQL | Python | Streamlit<br>
-    SIKOPI SUMUT · Versi 3.3
+    SIKOPI SUMUT · Versi 3.4
 </div>
 """, unsafe_allow_html=True)
