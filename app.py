@@ -7,6 +7,7 @@ import psycopg2
 from io import BytesIO
 from pathlib import Path
 import base64
+import plotly.graph_objects as go
 
 # ==========================================
 # 1. KONFIGURASI WEBSITE
@@ -67,6 +68,15 @@ st.markdown("""
     .hero p { max-width:780px; }
     .pipeline { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin:12px 0 24px; }
     .pipeline span { background:#fff; border:1px solid #D8C7B1; border-radius:12px; padding:16px; flex:1; min-width:145px; }
+    [data-testid="stSidebar"] .stButton button { justify-content:flex-start; text-align:left; border-radius:9px; min-height:40px; font-weight:600; border:1px solid transparent; }
+    [data-testid="stSidebar"] .stButton button[kind="secondary"] { background:transparent; color:#38271D; }
+    [data-testid="stSidebar"] .stButton button:hover { border-color:#547442; }
+    .section-label { font-size:11px; letter-spacing:1.5px; color:#75644f; font-weight:700; margin:12px 0 4px; }
+    .dashboard-head { background:linear-gradient(110deg,#344b2c,#547442); padding:24px 28px; border-radius:16px; color:white; margin-bottom:16px; }
+    .dashboard-head h2 {color:white!important;margin:0;}
+    .dashboard-head p {color:#e8efdf;margin:4px 0;}
+    div[data-testid="stMetric"] {min-height:125px;}
+
     .footer {
         text-align: center;
         color: #795548;
@@ -219,20 +229,21 @@ with st.sidebar:
 
     st.divider()
 
-    menu = st.radio(
-        "MENU UTAMA",
-        [
-            "🏠 Beranda",
-            "📊 Dashboard",
-            "📈 Tren Tahunan",
-            "📉 Perbandingan Wilayah",
-            "🌱 Produktivitas",
-            "⚠️ Peringatan Penurunan",
-            "📍 Detail Wilayah",
-            "🗄️ Kualitas Data",
-            "📥 Unduh Data"
-        ]
-    )
+    kelompok = {
+        "RINGKASAN": ["🏠 Beranda", "📊 Dashboard", "🗺️ Peta Persebaran"],
+        "ANALISIS": ["📈 Tren Tahunan", "📉 Perbandingan Wilayah", "🌱 Produktivitas", "⚠️ Peringatan Penurunan", "📍 Detail Wilayah"],
+        "DATA": ["🗄️ Kualitas Data", "📥 Unduh Data"]
+    }
+    pilihan = [item for items in kelompok.values() for item in items]
+    if st.session_state.get("menu_v3") not in pilihan:
+        st.session_state.menu_v3 = pilihan[0]
+    for grup, items in kelompok.items():
+        st.markdown(f'<div class="section-label">{grup}</div>', unsafe_allow_html=True)
+        for item in items:
+            if st.button(item, key="nav_"+item, use_container_width=True, type="primary" if st.session_state.menu_v3 == item else "secondary"):
+                st.session_state.menu_v3 = item
+                st.rerun()
+    menu = st.session_state.menu_v3
 
     st.divider()
 
@@ -260,6 +271,7 @@ if menu == "🏠 Beranda":
 
     foto = Path(__file__).parent / "assets" / "kopi.jpg"
     hero_style = ""
+
     if foto.is_file():
         foto_uri = base64.b64encode(foto.read_bytes()).decode()
         hero_style = f'background:linear-gradient(90deg, #302016ed, #30201699),url(data:image/jpeg;base64,{foto_uri}) center/cover;'
@@ -307,7 +319,7 @@ if menu == "🏠 Beranda":
     dan Streamlit.
     """)
 
-    st.subheader("Indikator Penelitian")
+    st.subheader("Indikator Perkebunan")
 
     a, b, c = st.columns(3)
 
@@ -335,118 +347,58 @@ if menu == "🏠 Beranda":
         dalam satuan ton.
         """)
 
-    st.subheader("Arsitektur Sistem")
-
-    st.markdown("""
-    <div class="pipeline">
-    <span><b>01 · Sumber</b><br>33 database kabupaten/kota</span>
-    <span><b>02 · Integrasi</b><br>Python / Google Colab</span>
-    <span><b>03 · Penyimpanan</b><br>PostgreSQL / Neon</span>
-    <span><b>04 · Visualisasi</b><br>GitHub / Streamlit</span>
-    </div>
-    """, unsafe_allow_html=True)
-    st.caption("Alur integrasi data dari wilayah menuju website informasi.")
-
-
 # ==========================================
 # 6. MENU DASHBOARD
 # ==========================================
 
 elif menu == "📊 Dashboard":
 
-    judul(
-        "📊 Dashboard Kopi Arabika",
-        "Ringkasan indikator perkebunan kopi."
-    )
-
-    tahun = st.selectbox(
-        "Pilih Tahun",
-        tahun_list,
-        index=len(tahun_list)-1
-    )
-
-    data = df[df["tahun"] == tahun]
-
-    c1, c2, c3, c4 = st.columns(4)
-
-    c1.metric(
-        "Luas Areal (Ha)",
-        format_angka(
-            data["luas_areal"].sum(min_count=1), 2
-        )
-    )
-
-    c2.metric(
-        "Luas TM (Ha)",
-        format_angka(
-            data["luas_tm"].sum(min_count=1), 2
-        )
-    )
-
-    c3.metric(
-        "Produksi (Ton)",
-        format_angka(
-            data["produksi"].sum(min_count=1), 2
-        )
-    )
-
-    pasangan = data[
-        data["produksi"].notna()
-        & data["luas_tm"].notna()
-        & (data["luas_tm"] > 0)
-    ]
-
-    total_tm = pasangan["luas_tm"].sum()
-
-    produktivitas = (
-        pasangan["produksi"].sum() / total_tm
-        if total_tm > 0 else np.nan
-    )
-
-    c4.metric(
-        "Produktivitas (Ton/Ha)",
-        format_angka(produktivitas, 2)
-    )
-
-    st.caption(
-        "Total merupakan penjumlahan nilai "
-        "yang tersedia. NULL tidak dianggap nol."
-    )
-
-    st.subheader("10 Wilayah Produksi Tertinggi")
-
-    ranking = (
-        data.dropna(subset=["produksi"])
-        .nlargest(10, "produksi")
-        .sort_values("produksi")
-    )
-
-    fig = px.bar(
-        ranking,
-        x="produksi",
-        y="kabupaten_kota",
-        orientation="h",
-        color="produksi",
-        color_continuous_scale=[
-            "#D8C7B1", "#547442"
-        ],
-        labels={
-            "produksi": "Produksi (Ton)",
-            "kabupaten_kota": "Kabupaten/Kota"
-        }
-    )
-
-    tampilkan_grafik(fig)
-
-    st.subheader("Ringkasan Data Wilayah")
-
-    st.dataframe(
-        data[
-            ["kabupaten_kota"] + kolom_indikator
-        ],
-        use_container_width=True,
-        hide_index=True
-    )
+    st.markdown('<div class="dashboard-head"><div class="eyebrow">RINGKASAN EKSEKUTIF · SUMATERA UTARA</div><h2>Dashboard Kopi Arabika</h2><p>Indikator utama, tren dan sentra produksi.</p></div>', unsafe_allow_html=True)
+    tahun = st.selectbox("Tahun analisis", tahun_list, index=len(tahun_list)-1)
+    data = df[df.tahun == tahun].copy()
+    lama = df[df.tahun == tahun-1].set_index("kabupaten_kota")
+    baru = data.set_index("kabupaten_kota")
+    def delta_tahunan(k):
+        p = pd.concat([lama[k],baru[k]],axis=1).dropna()
+        awal, akhir = p.iloc[:,0].sum(),p.iloc[:,1].sum()
+        return f"{(akhir/awal-1)*100:+.2f}%" if awal>0 else None
+    def rasio(d):
+        p=d.dropna(subset=["produksi","luas_tm"])
+        p=p[p.luas_tm>0]
+        return p.produksi.sum()/p.luas_tm.sum() if p.luas_tm.sum()>0 else np.nan
+    bersama=lama.dropna(subset=["produksi","luas_tm"]).index.intersection(baru.dropna(subset=["produksi","luas_tm"]).index)
+    bersama=[i for i in bersama if lama.loc[i,"luas_tm"]>0 and baru.loc[i,"luas_tm"]>0]
+    r0,r1=rasio(lama.loc[bersama]),rasio(baru.loc[bersama])
+    c=st.columns(4)
+    for col,label,k in zip(c,["Luas Areal (Ha)","Luas TM (Ha)","Produksi (Ton)"],kolom_indikator):
+        col.metric(label,format_angka(data[k].sum(min_count=1),2),delta_tahunan(k))
+    c[3].metric("Produktivitas (Ton/Ha)",format_angka(rasio(data),2),f"{(r1/r0-1)*100:+.2f}%" if r0>0 else None)
+    st.caption("Pertumbuhan tahunan memakai wilayah dengan data tersedia pada kedua tahun. Produktivitas memakai pasangan produksi dan TM positif. NULL bukan nol.")
+    a,b,c=st.columns(3)
+    positif=data[data.produksi>0]
+    a.metric("Wilayah berproduksi",len(positif))
+    b.metric("Kelengkapan indikator",f"{data[kolom_indikator].notna().mean().mean()*100:.1f}%")
+    c.metric("Sentra produksi terbesar",positif.loc[positif.produksi.idxmax(),"kabupaten_kota"] if not positif.empty else "—")
+    kiri,kanan=st.columns([1,1])
+    with kiri:
+        st.subheader("Tren produksi")
+        tren=df.groupby("tahun",as_index=False).produksi.sum(min_count=1)
+        fig=px.area(tren,x="tahun",y="produksi",markers=True,color_discrete_sequence=["#547442"],labels={"tahun":"Tahun","produksi":"Ton"})
+        fig.update_xaxes(dtick=1); fig.update_layout(height=380)
+        tampilkan_grafik(fig)
+    with kanan:
+        st.subheader("10 sentra produksi")
+        ranking=data[data.produksi>0].nlargest(10,"produksi").sort_values("produksi")
+        fig=px.bar(ranking,x="produksi",y="kabupaten_kota",orientation="h",color="produksi",color_continuous_scale=["#C6A66B","#344b2c"],labels={"produksi":"Ton","kabupaten_kota":""})
+        fig.update_layout(height=380,coloraxis_showscale=False)
+        tampilkan_grafik(fig)
+    st.subheader("Komposisi produksi wilayah")
+    if not positif.empty:
+        fig=px.pie(positif,names="kabupaten_kota",values="produksi",hole=.62,color_discrete_sequence=px.colors.sequential.YlGn[2:]+WARNA)
+        fig.update_traces(textinfo="percent",textposition="inside"); fig.update_layout(height=430)
+        tampilkan_grafik(fig)
+    st.subheader("Ringkasan data wilayah")
+    st.dataframe(data[["kabupaten_kota"]+kolom_indikator],hide_index=True,use_container_width=True)
 
 
 # ==========================================
@@ -1011,6 +963,41 @@ elif menu == "📥 Unduh Data":
     )
 
 
+elif menu == "🗺️ Peta Persebaran":
+    st.markdown('<div class="dashboard-head"><div class="eyebrow">EKSPLORASI SPASIAL</div><h2>Peta Persebaran Kopi Arabika</h2><p>Bandingkan indikator perkebunan antarwilayah.</p></div>',unsafe_allow_html=True)
+    a,b,c=st.columns([1,2,1])
+    tahun=a.selectbox("Tahun",tahun_list,index=len(tahun_list)-1)
+    label=b.selectbox("Indikator",list(indikator)+["Produktivitas (Ton/Ha)"])
+    k=indikator.get(label,"produktivitas")
+    gaya=c.selectbox("Peta dasar",["Terang","Jalan","Gelap"])
+    koordinat = {"Nias":(1.10,97.75),"Mandailing Natal":(0.85,99.55),"Tapanuli Selatan":(1.52,99.27),"Tapanuli Tengah":(1.85,98.72),"Tapanuli Utara":(2.02,98.98),"Toba":(2.33,99.06),"Labuhanbatu":(2.10,99.83),"Asahan":(2.98,99.62),"Simalungun":(2.95,99.00),"Dairi":(2.75,98.32),"Karo":(3.10,98.49),"Deli Serdang":(3.55,98.85),"Langkat":(3.72,98.45),"Nias Selatan":(0.57,97.82),"Humbang Hasundutan":(2.26,98.58),"Pakpak Bharat":(2.55,98.28),"Samosir":(2.60,98.70),"Serdang Bedagai":(3.48,99.12),"Batu Bara":(3.20,99.50),"Padang Lawas Utara":(1.48,99.69),"Padang Lawas":(1.03,99.72),"Labuhanbatu Selatan":(1.88,100.10),"Labuhanbatu Utara":(2.47,99.65),"Nias Utara":(1.35,97.35),"Nias Barat":(1.00,97.48),"Sibolga":(1.74,98.78),"Tanjungbalai":(2.97,99.80),"Pematangsiantar":(2.96,99.06),"Tebing Tinggi":(3.33,99.16),"Medan":(3.59,98.67),"Binjai":(3.60,98.48),"Padangsidimpuan":(1.38,99.27),"Gunungsitoli":(1.28,97.61)}
+    titik = pd.DataFrame([(n,*v) for n,v in koordinat.items()],columns=["kabupaten_kota","lat","lon"])
+    peta = df[df.tahun==tahun].merge(titik,on="kabupaten_kota",how="inner")
+    peta["Status"] = np.where(peta[k].isna(),"Tidak tersedia",np.where(peta[k]==0,"Nol / strip","Tersedia"))
+    peta["Nilai"] = peta[k].apply(lambda x: format_angka(x,2))
+    a,b,c=st.columns(3)
+    a.metric("Wilayah pada peta",len(peta)); b.metric("Nilai positif",int((peta[k]>0).sum())); c.metric("Tidak tersedia",int(peta[k].isna().sum()))
+    kiri,kanan=st.columns([3,1])
+    with kiri:
+        fig=go.Figure()
+        pos=peta[peta[k]>0]
+        maksimum=pos[k].max() if not pos.empty else 1
+        for status,warna in [("Nol / strip","#C6A66B"),("Tidak tersedia","#777777"),("Tersedia","#547442")]:
+            d=peta[peta.Status==status]
+            ukuran=(10+30*np.sqrt(d[k].fillna(0)/maksimum)).tolist() if status=="Tersedia" else 9
+            fig.add_trace(go.Scattermapbox(lat=d.lat,lon=d.lon,mode="markers",name=status,marker=dict(size=ukuran,color=warna,opacity=.85),text=d.kabupaten_kota,customdata=d[["Nilai","Status"]].values,hovertemplate="<b>%{text}</b><br>"+label+": %{customdata[0]}<br>%{customdata[1]}<extra></extra>"))
+        fig.update_layout(mapbox=dict(style={"Terang":"carto-positron","Jalan":"open-street-map","Gelap":"carto-darkmatter"}[gaya],center=dict(lat=2.3,lon=98.8),zoom=6),height=620,margin=dict(l=0,r=0,t=0,b=0),legend=dict(orientation="h",y=0,x=0,bgcolor="#FFFFFF"))
+        st.plotly_chart(fig,use_container_width=True)
+    with kanan:
+        st.subheader("5 wilayah tertinggi")
+        for _,r in peta[peta[k]>0].nlargest(5,k).iterrows():
+            st.markdown(f"**{r.kabupaten_kota}**")
+            st.progress(float(r[k]/maksimum))
+            st.caption(r["Nilai"])
+        st.caption("Ukuran titik mengikuti nilai indikator.")
+    st.caption("Titik merupakan koordinat perkiraan wilayah, bukan lokasi kebun atau batas administratif. Peta dasar memerlukan internet. Abu-abu menunjukkan NULL.")
+    st.dataframe(peta[["kabupaten_kota",k,"Status"]],hide_index=True,use_container_width=True)
+
 # ==========================================
 # 14. FOOTER WEBSITE
 # ==========================================
@@ -1024,6 +1011,6 @@ st.markdown("""
     Sumber Data: Badan Pusat Statistik<br>
     Periode 2020–2023<br>
     PostgreSQL | Python | Streamlit<br>
-    SIKOPI SUMUT · Versi 2.0
+    SIKOPI SUMUT · Versi 3.1
 </div>
 """, unsafe_allow_html=True)
